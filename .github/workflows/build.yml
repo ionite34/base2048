@@ -12,31 +12,61 @@ jobs:
   build:
     name: Build
     strategy:
+      fail-fast: false
       matrix:
-        os: ["ubuntu", "windows", "macos"]
         include:
           - os: ubuntu
+            runner: ubuntu-latest
+            target: x86_64
             build-manylinux: auto
             build-args: --release --sdist -o dist --find-interpreter
+          - os: ubuntu-riscv64
+            runner: ubuntu-latest
+            target: riscv64
+            build-manylinux: auto
+            build-args: --release -o dist --find-interpreter
           - os: windows
+            runner: windows-latest
             build-manylinux: false
             build-args: --release -o dist --find-interpreter
           - os: macos
+            runner: macos-latest
             build-manylinux: auto
             build-args: --release -o dist --universal2 --find-interpreter
 
-    runs-on: ${{ matrix.os }}-latest
+    runs-on: ${{ matrix.runner }}
     steps:
     - uses: actions/checkout@v3
 
     - uses: messense/maturin-action@v1
       with:
+        target: ${{ matrix.target }}
         manylinux: ${{ matrix.build-manylinux }}
         command: build
         args: ${{ matrix.build-args }}
 
     - name: Upload wheels
-      uses: actions/upload-artifact@v2
+      uses: actions/upload-artifact@v4
       with:
-        name: wheels
+        name: wheels-${{ matrix.os }}
         path: dist
+
+  test-riscv64:
+    name: Test (riscv64)
+    needs: build
+    runs-on: ubuntu-24.04-riscv
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Download riscv64 wheel
+      uses: actions/download-artifact@v4
+      with:
+        name: wheels-ubuntu-riscv64
+        path: dist
+
+    - name: Install and test wheel
+      run: |
+        python3 -m venv .venv
+        .venv/bin/python -m pip install --upgrade pip
+        .venv/bin/python -m pip install dist/*.whl pytest
+        .venv/bin/python -m pytest tests
