@@ -31,8 +31,9 @@ jobs:
             build-args: --release -o dist --find-interpreter
           - os: macos
             runner: macos-latest
+            target: universal2
             build-manylinux: auto
-            build-args: --release -o dist --universal2 --find-interpreter
+            build-args: --release -o dist --find-interpreter
 
     runs-on: ${{ matrix.runner }}
     steps:
