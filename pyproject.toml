@@ -31,5 +31,5 @@ fuzz = [
 python-source = "src-py"
 
 [build-system]
-requires = ["maturin>=0.13,<0.14"]
+requires = ["maturin>=0.13,<2.0"]
 build-backend = "maturin"
